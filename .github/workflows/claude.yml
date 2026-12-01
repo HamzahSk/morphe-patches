@@ -106,6 +106,12 @@ jobs:
           python3 -c 'import json; json.load(open(".github/claude/settings.json"))'
           echo "settings.json valid"
 
+      - name: Preflight API check
+        shell: bash
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: bash .github/scripts/check-claude-api.sh .github/claude/settings.json
+
       - name: Run Claude Code
         shell: bash
         env:

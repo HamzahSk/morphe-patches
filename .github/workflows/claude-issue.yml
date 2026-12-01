@@ -78,6 +78,12 @@ jobs:
             exit 1
           fi
 
+      - name: Preflight API check
+        shell: bash
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: bash .github/scripts/check-claude-api.sh .github/claude/settings.json
+
       - name: Build prompt from issue
         shell: bash
         run: |
