@@ -1,0 +1,23 @@
+model_provider = "OpenAI"
+model = "gpt-6.1-sol"
+review_model = "gpt-6.1-sol"
+web_search = "live"
+disable_response_storage = true
+network_access = "enabled"
+windows_wsl_setup_acknowledged = true
+model_reasoning_effort = "medium"
+
+[model_providers.OpenAI]
+name = "OpenAI"
+base_url = "https://api.xingchiapi.com/v1"
+model_catalog_url = "https://api.xingchiapi.com/v1/models"
+wire_api = "responses"
+requires_openai_auth = true
+env_key = "XINGCHIAPI_API_KEY"
+request_max_retries = 6
+stream_max_retries = 10
+stream_idle_timeout_ms = 300000
+
+[features]
+api_key_model_discovery = true
+goals = true
