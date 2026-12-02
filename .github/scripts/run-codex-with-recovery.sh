@@ -1,4 +1,17 @@
 #!/usr/bin/env bash
+# Menjalankan Codex untuk sebuah file prompt, dengan opsi melanjutkan sesi.
+#
+# Pemakaian:
+#   CODEX_SESSION_ID=<id> bash .github/scripts/run-codex-with-recovery.sh prompt.md
+#
+# Aturan sesi:
+#   1. CODEX_SESSION_ID diisi  -> `codex exec resume <id>` (melanjutkan sesi).
+#   2. CODEX_SESSION_ID kosong -> `codex exec` (sesi baru).
+#   3. Resume gagal (sesi tidak ada / cache kedaluwarsa) -> sekali saja jatuh ke
+#      sesi baru, lalu lanjut seperti biasa.
+#
+# Setiap percobaan ulang memakai checkpoint worktree di $CODEX_HOME/recovery-checkpoint
+# supaya pekerjaan yang sudah setengah jalan tidak hilang.
 
 set -Eeuo pipefail
 
@@ -11,28 +24,29 @@ recap_file="${CODEX_RECAP_FILE:-ai-response-recap.txt}"
 state_dir="${CODEX_RECOVERY_DIR:-${RUNNER_TEMP:-/tmp}/codex-recovery}"
 run_label="${GITHUB_RUN_ATTEMPT:-local}"
 execution_log="$state_dir/execution-$run_label.log"
+response_dir="${CODEX_OUTPUT_DIR:-codex_output}"
 
-: "${CODEX_HOME:?CODEX_HOME must point to a persistent directory for session recovery}"
+: "${CODEX_HOME:?CODEX_HOME harus menunjuk ke direktori persisten untuk sesi Codex}"
 
 for value_name in max_attempts attempt_timeout_minutes retry_base_seconds retry_max_seconds; do
   value="${!value_name}"
   if [[ ! "$value" =~ ^[0-9]+$ ]]; then
-    echo "::error::$value_name must be a non-negative integer, got: $value"
+    echo "::error::$value_name harus bilangan bulat non-negatif, didapat: $value"
     exit 2
   fi
 done
 
 if (( max_attempts < 1 || attempt_timeout_minutes < 1 )); then
-  echo "::error::CODEX_MAX_ATTEMPTS and CODEX_ATTEMPT_TIMEOUT_MINUTES must be greater than zero"
+  echo "::error::CODEX_MAX_ATTEMPTS dan CODEX_ATTEMPT_TIMEOUT_MINUTES harus lebih besar dari nol"
   exit 2
 fi
 
-if [[ ! -f "$prompt_file" ]]; then
-  echo "::error::Prompt file not found: $prompt_file"
+if [[ ! -s "$prompt_file" ]]; then
+  echo "::error::Prompt kosong atau tidak ditemukan: $prompt_file"
   exit 2
 fi
 
-mkdir -p "$CODEX_HOME" "$state_dir" "$(dirname "$recap_file")"
+mkdir -p "$CODEX_HOME" "$state_dir" "$response_dir" "$(dirname "$recap_file")"
 : > "$execution_log"
 
 checkpoint_dir="$CODEX_HOME/recovery-checkpoint"
@@ -47,10 +61,10 @@ if [[ -z "$base_sha" ]]; then
 fi
 printf '%s\n' "$base_sha" > "$checkpoint_dir/base-sha.txt"
 
-session_id=""
-if [[ -s "$checkpoint_dir/session-id.txt" ]]; then
-  session_id="$(<"$checkpoint_dir/session-id.txt")"
-fi
+# Session id dari prompt.md (atau input manual). Bila kosong -> sesi baru.
+session_id="$(printf '%s' "${CODEX_SESSION_ID:-}" | tr -d '[:space:]')"
+inherited_session_id="$session_id"
+resume_fallback_used=false
 
 checkpoint_worktree() {
   local patch_tmp="$checkpoint_dir/worktree.patch.tmp"
@@ -124,10 +138,33 @@ write_summary() {
   } > "$recap_file"
 
   cp "$recap_file" "$state_dir/summary-$run_label.txt"
-}
 
-saved_session_exists() {
-  [[ -d "$CODEX_HOME/sessions" ]] && find "$CODEX_HOME/sessions" -type f -name '*.jsonl' -print -quit | grep -q .
+  if [[ -n "$session_id" ]]; then
+    printf '%s\n' "$session_id" > "$response_dir/session-id.txt"
+  fi
+
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    {
+      echo "## Codex"
+      echo
+      echo "| Item | Nilai |"
+      echo "|------|-------|"
+      echo "| Status | \`$result\` |"
+      echo "| Percobaan | $attempts_used/$max_attempts |"
+      echo "| Resume turn | $resumed_count |"
+      echo "| Session id | \`${session_id:-tidak tersedia}\` |"
+      echo "| Alasan terakhir | ${reason:-selesai} |"
+      echo
+      if [[ -n "$session_id" ]]; then
+        echo "Untuk melanjutkan sesi ini, tambahkan baris berikut ke \`prompt.md\`:"
+        echo
+        echo '```html'
+        echo "<!-- codex-session: $session_id -->"
+        echo '```'
+        echo
+      fi
+    } >> "$GITHUB_STEP_SUMMARY"
+  fi
 }
 
 extract_session_id() {
@@ -213,13 +250,28 @@ retry_delay() {
 last_message_file=""
 last_failure=""
 resume_count=0
+new_session_count=0
+
+if [[ -n "$session_id" ]]; then
+  echo "Melanjutkan sesi Codex dari prompt.md: $session_id"
+else
+  echo "Tidak ada session id di prompt.md: memulai sesi Codex baru."
+fi
 
 for (( attempt = 1; attempt <= max_attempts; attempt++ )); do
   attempt_log="$state_dir/attempt-${run_label}-${attempt}.jsonl"
   last_message_file="$state_dir/last-message-${run_label}-${attempt}.txt"
   rm -f "$last_message_file"
 
-  recovery_prompt="The previous Codex execution did not finish successfully. Continue the original task in this same session from the current workspace state. Inspect the transcript and existing edits first. Do not restart completed work, duplicate changes, or revert correct progress. Finish only the remaining work and run appropriate verification. If some content or operation was blocked by a safety/content policy, do not bypass the policy; continue the allowed parts and use a safe, compliant alternative. If the task is already complete, verify it and return the final summary. Previous failure: ${last_failure:-workflow interruption or restored session}."
+  # Prompt untuk percobaan ini.
+  attempt_prompt="$(mktemp)"
+  if (( attempt == 1 )) || [[ -z "$session_id" ]]; then
+    cp "$prompt_file" "$attempt_prompt"
+  else
+    cat > "$attempt_prompt" <<EOF
+The previous Codex execution did not finish successfully. Continue the original task in this same session from the current workspace state. Inspect the transcript and existing edits first. Do not restart completed work, duplicate changes, or revert correct progress. Finish only the remaining work and run appropriate verification. If some content or operation was blocked by a safety/content policy, do not bypass the policy; continue the allowed parts and use a safe, compliant alternative. If the task is already complete, verify it and return the final summary. Previous failure: ${last_failure:-workflow interruption or restored session}.
+EOF
+  fi
 
   if [[ -n "$session_id" ]]; then
     mode="resume session $session_id"
@@ -229,24 +281,11 @@ for (( attempt = 1; attempt <= max_attempts; attempt++ )); do
       --json
       --output-last-message "$last_message_file"
       "$session_id"
-      "$recovery_prompt"
+      -
     )
     resume_count=$((resume_count + 1))
-    use_prompt_stdin=false
-  elif saved_session_exists; then
-    mode="resume most recent saved session"
-    command=(
-      codex exec resume
-      --last
-      --dangerously-bypass-approvals-and-sandbox
-      --json
-      --output-last-message "$last_message_file"
-      "$recovery_prompt"
-    )
-    resume_count=$((resume_count + 1))
-    use_prompt_stdin=false
   else
-    mode="start initial session"
+    mode="new session"
     command=(
       codex exec
       --dangerously-bypass-approvals-and-sandbox
@@ -254,7 +293,7 @@ for (( attempt = 1; attempt <= max_attempts; attempt++ )); do
       --output-last-message "$last_message_file"
       -
     )
-    use_prompt_stdin=true
+    new_session_count=$((new_session_count + 1))
   fi
 
   {
@@ -263,15 +302,11 @@ for (( attempt = 1; attempt <= max_attempts; attempt++ )); do
   } | tee -a "$execution_log"
 
   set +e
-  if [[ "$use_prompt_stdin" == "true" ]]; then
-    timeout --signal=TERM --kill-after=30s "${attempt_timeout_minutes}m" \
-      "${command[@]}" < "$prompt_file" 2>&1 | tee "$attempt_log"
-  else
-    timeout --signal=TERM --kill-after=30s "${attempt_timeout_minutes}m" \
-      "${command[@]}" 2>&1 | tee "$attempt_log"
-  fi
+  timeout --signal=TERM --kill-after=30s "${attempt_timeout_minutes}m" \
+    "${command[@]}" < "$attempt_prompt" 2>&1 | tee "$attempt_log"
   pipeline_status=("${PIPESTATUS[@]}")
   set -e
+  rm -f "$attempt_prompt"
 
   command_status="${pipeline_status[0]}"
   tee_status="${pipeline_status[1]}"
@@ -288,7 +323,7 @@ for (( attempt = 1; attempt <= max_attempts; attempt++ )); do
   checkpoint_status=$?
   set -e
   if (( checkpoint_status != 0 )); then
-    echo "::warning::Could not persist the worktree checkpoint (exit $checkpoint_status)"
+    echo "::warning::Gagal menyimpan checkpoint worktree (exit $checkpoint_status)"
   fi
 
   turn_completed="$(has_event turn.completed "$attempt_log")"
@@ -297,17 +332,31 @@ for (( attempt = 1; attempt <= max_attempts; attempt++ )); do
 
   if (( command_status == 0 && tee_status == 0 )) \
     && [[ "$turn_completed" == "true" && "$turn_failed" == "false" && "$blocked_response" == "false" ]]; then
-    echo "Codex completed successfully on attempt $attempt."
+    echo "Codex selesai pada percobaan $attempt."
     write_summary "success" "$attempt" "completed" "$last_message_file" "$resume_count"
     exit 0
   fi
 
   last_failure="$(classify_failure "$command_status" "$tee_status" "$attempt_log")"
-  echo "::warning::Codex attempt $attempt failed: $last_failure"
+  echo "::warning::Codex percobaan $attempt gagal: $last_failure"
+
+  # Sesi dari prompt.md bisa saja sudah hilang (cache kedaluwarsa). Sekali saja
+  # jatuh ke sesi baru, jangan mengulang resume id yang sama terus-menerus.
+  if [[ -n "$inherited_session_id" && "$resume_fallback_used" == "false" \
+        && -z "$discovered_session_id" && "$turn_completed" != "true" ]]; then
+    resume_fallback_used=true
+    echo "::warning::Sesi $inherited_session_id tidak bisa dilanjutkan; beralih ke sesi baru."
+    session_id=""
+    last_failure="resume of $inherited_session_id failed"
+  fi
 
   if (( attempt < max_attempts )); then
     delay="$(retry_delay "$attempt")"
-    echo "Resuming the same Codex session after ${delay}s backoff."
+    if [[ -n "$session_id" ]]; then
+      echo "Melanjutkan sesi yang sama setelah ${delay}s."
+    else
+      echo "Memulai sesi baru setelah ${delay}s."
+    fi
     if (( delay > 0 )); then
       sleep "$delay"
     fi
@@ -315,5 +364,5 @@ for (( attempt = 1; attempt <= max_attempts; attempt++ )); do
 done
 
 write_summary "failed" "$max_attempts" "$last_failure" "$last_message_file" "$resume_count"
-echo "::error::Codex did not complete after $max_attempts attempts. The session and worktree checkpoint were preserved."
+echo "::error::Codex tidak selesai setelah $max_attempts percobaan. Sesi dan checkpoint worktree dipertahankan."
 exit 1
