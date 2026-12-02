@@ -36,4 +36,12 @@ object Constants {
             AppTarget(version = "12.46.1-prod.01", versionCode = 312461001),
         ),
     )
+
+    val DEEPSEEK = Compatibility(
+        name = "DeepSeek",
+        packageName = "com.deepseek.chat",
+        targets = listOf(
+            AppTarget(version = "2.10.0", versionCode = 302),
+        ),
+    )
 }
