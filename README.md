@@ -56,9 +56,9 @@ Collection of my patches for [Morphe](https://morphe.software/)
 
 #### How to use these patches
 
-Click here to add these patches to Morphe: https://morphe.software/add-source?github=trimpsuz/morphe-patches
+Click here to add these patches to Morphe: https://morphe.software/add-source?github=HamzahSk/morphe-patches
 
-Or manually add this repository url as a patch source in Morphe: https://github.com/trimpsuz/morphe-patches
+Or manually add this repository url as a patch source in Morphe: https://github.com/HamzahSk/morphe-patches
 
 ### 📙 Contributing
 
