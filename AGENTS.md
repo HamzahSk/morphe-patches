@@ -12,9 +12,9 @@ Aturan ini berlaku untuk seluruh repository. Kerjakan perubahan sesuai permintaa
 
 ## Peta project
 
-- `patches/src/main/kotlin/app/morphe/patches/<app>/`: implementasi Kotlin patch per aplikasi; saat ini ada Firsty, Busuu, dan X/Twitter.
+- `patches/src/main/kotlin/app/morphe/patches/<app>/`: implementasi Kotlin patch per aplikasi; saat ini ada Busuu dan DeepSeek.
 - `patches/src/main/kotlin/app/morphe/patches/compatibility/Constants.kt`: metadata `Compatibility` dan `AppTarget` bersama.
-- `patches/src/main/resources/`: resource yang dibundel bersama patch, termasuk font Furifont.
+- `patches/src/main/resources/`: resource statis yang dibundel bersama patch (mis. font atau XML yang ditulis ke APK target).
 - `extensions/<app>/`: modul Android berisi helper yang berjalan di aplikasi hasil patch, bukan saat build patch.
 - `patches/src/main/kotlin/util/PatchListGenerator.kt`: generator `patches-list.json` dari bundle.
 - `.github/scripts/generate_patches_readme.py`: generator blok daftar patch pada README.

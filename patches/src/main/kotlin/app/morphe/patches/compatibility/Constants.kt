@@ -17,26 +17,6 @@ object Constants {
         )
     )
 
-    val FIRSTY = Compatibility(
-        name = "Firsty",
-        packageName = "com.firsty.app",
-        appIconColor = 0xD7F732,
-        targets = listOf(
-            AppTarget(
-                version = "1.8.23",
-            )
-        )
-    )
-
-    val TWITTER = Compatibility(
-        packageName = "com.twitter.android",
-        name = "X",
-        appIconColor = 0x000000,
-        targets = listOf(
-            AppTarget(version = "12.46.1-prod.01", versionCode = 312461001),
-        ),
-    )
-
     val DEEPSEEK = Compatibility(
         name = "DeepSeek",
         packageName = "com.deepseek.chat",
