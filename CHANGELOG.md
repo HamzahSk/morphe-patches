@@ -1,3 +1,18 @@
+## [2.0.0](https://github.com/HamzahSk/morphe-patches/compare/v1.0.0...v2.0.0) (2026-12-02)
+
+### ⚠ BREAKING CHANGES
+
+* patch "Auto-claim free data" (com.firsty.app) dan "Furifont
+furigana" (com.twitter.android) dihapus beserta komponen yang tidak dipakai
+patch lain: extension firsty/twitter, resource font Furifont, dan entri
+Compatibility FIRSTY/TWITTER.
+
+Sisa patch: Busuu (2) dan DeepSeek (1).
+
+### ✨ New Features
+
+* hapus patch Firsty dan X ([619bf4b](https://github.com/HamzahSk/morphe-patches/commit/619bf4b6723b4e3971a63d09b21febc550f7b896))
+
 ## 1.0.0 (2026-12-01)
 
 ### 🐛 Bug Fixes

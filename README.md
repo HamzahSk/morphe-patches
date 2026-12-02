@@ -5,34 +5,19 @@ Collection of my patches for [Morphe](https://morphe.software/)
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.0](https://github.com/HamzahSk/morphe-patches/releases/tag/v1.0.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;4 patches total
+> **[v2.0.0](https://github.com/HamzahSk/morphe-patches/releases/tag/v2.0.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
 <details open>
-<summary>📦 Firsty&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<summary>📦 DeepSeek&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 1.8.23 |
+| 2.10.0 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Auto-claim free data](#auto-claim-free-data) | Claim 20 MB ad data bundles in a loop until your limit is reached |  |
-
-</details>
-
-<details open>
-<summary>📦 X&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
-<br>
-
-**🎯 Supported versions:**
-
-| 12.46.1-prod.01 |
-| :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Furifont furigana](#furifont-furigana) | Replace all fonts with Furifont for automatic furigana. Note: this most likely breaks some Korean text due to a workaround |  |
+| [Add network security config](#add-network-security-config) | Allows cleartext traffic and trusts user and system certificates. |  |
 
 </details>
 

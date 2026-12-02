@@ -1,56 +1,29 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "patches": [
     {
-      "name": "Auto-claim free data",
-      "description": "Claim 20 MB ad data bundles in a loop until your limit is reached",
+      "name": "Add network security config",
+      "description": "Allows cleartext traffic and trusts user and system certificates.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "com.firsty.app",
-          "name": "Firsty",
+          "packageName": "com.deepseek.chat",
+          "name": "DeepSeek",
           "description": null,
           "apkFileType": null,
-          "appIconColor": "#D7F732",
+          "appIconColor": null,
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.8.23",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Furifont furigana",
-      "description": "Replace all fonts with Furifont for automatic furigana. Note: this most likely breaks some Korean text due to a workaround",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.twitter.android",
-          "name": "X",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#000000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "12.46.1-prod.01",
+              "version": "2.10.0",
               "versionCodes": {
-                "ARM64_V8A": 312461001,
-                "ARMEABI_V7A": 312461001,
-                "X86_64": 312461001,
-                "X86": 312461001
+                "ARM64_V8A": 302,
+                "ARMEABI_V7A": 302,
+                "X86_64": 302,
+                "X86": 302
               },
               "isExperimental": false,
               "minSdk": null,
